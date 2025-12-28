@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚠️ NUKE DESTROYER X100 ⚠️</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        body { background-color: #000; color: #fff; font-family: 'Courier New', Courier, monospace; overflow-x: hidden; }
+        .nuclear-active { animation: shake 0.5s infinite; border: 5px solid #ff0000 !important; box-shadow: 0 0 50px #ff0000 !important; }
+        canvas { display: none; }
+        .nuke-btn { background: linear-gradient(45deg, #ff0000, #ff8800); text-shadow: 2px 2px #000; }
+        input[type=range] { accent-color: #ff0000; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div id="mainContainer" class="max-w-xl w-full bg-zinc-900 p-6 rounded-none border-4 border-zinc-800 shadow-2xl transition-all duration-300">
+        <h1 class="text-4xl font-black mb-1 text-red-600 text-center italic tracking-tighter">⚠️ NUKE DESTROYER X100 ⚠️</h1>
+        <p class="text-zinc-500 mb-6 text-center text-xs">أداة تدمير الفيديوهات النهائية - لا نتحمل مسؤولية أذنيك</p>
+
+        <!-- منطقة الرفع -->
+        <div id="dropZone" class="border-4 border-double border-zinc-700 p-8 cursor-pointer hover:bg-red-900/10 transition-all text-center mb-6">
+            <input type="file" id="videoInput" accept="video/*" class="hidden">
+            <div id="uploadPrompt">
+                <p class="text-xl font-bold">ألقِ بضحيتك هنا 💀</p>
+                <p class="text-[10px] text-zinc-600 mt-2">MP4 / WEBM / MOV</p>
+            </div>
+            <p id="fileName" class="hidden text-red-500 font-mono text-xs break-all uppercase"></p>
+        </div>
+
+        <!-- الإعدادات -->
+        <div id="controls" class="hidden space-y-4">
+            <div class="bg-black p-4 border border-zinc-700">
+                <label class="block text-xs font-bold mb-3 text-red-600 uppercase italic">مستوى الانفجار البصري والسمعي:</label>
+                <input type="range" id="fryPower" min="1" max="100" value="30" class="w-full h-4 bg-zinc-800 rounded-none appearance-none cursor-pointer">
+                <div class="flex justify-between text-[10px] mt-2 text-zinc-500 font-bold">
+                    <span>قلي خفيف</span>
+                    <span class="text-red-600">هيروشيما X100</span>
+                </div>
+            </div>
+
+            <button id="processBtn" class="nuke-btn w-full text-white font-black py-5 text-2xl rounded-none transition-all hover:scale-105 active:scale-95 border-b-8 border-red-900 uppercase">
+                إطلاق القنبلة 🚀
+            </button>
+        </div>
+
+        <!-- التقدم الكارثي -->
+        <div id="statusBox" class="hidden mt-6">
+            <p class="text-center text-sm mb-2 text-red-500 font-black animate-bounce">☢️ جاري صهر البيانات ☢️</p>
+            <div class="w-full bg-zinc-800 h-6 border-2 border-red-600 overflow-hidden">
+                <div id="progressBar" class="bg-red-600 h-full w-0 transition-all"></div>
+            </div>
+        </div>
+
+        <!-- النتائج -->
+        <div id="resultArea" class="hidden mt-8 space-y-4">
+            <div class="border-8 border-red-600 bg-black">
+                <video id="outputVideo" controls playsinline class="w-full"></video>
+            </div>
+            <button id="downloadBtn" class="w-full bg-white text-black font-black py-4 text-xl hover:bg-yellow-500 transition-all uppercase italic">
+                تحميل الملف الملعون 💾
+            </button>
+        </div>
+    </div>
+
+    <video id="sourceVideo" class="hidden" muted playsinline crossorigin="anonymous"></video>
+    <canvas id="procCanvas"></canvas>
+
+    <script>
+        const $ = id => document.getElementById(id);
+        let videoFile = null;
+        let currentUrl = null;
+        let exportUrl = null;
+
+        function reset() {
+            if (currentUrl) URL.revokeObjectURL(currentUrl);
+            if (exportUrl) URL.revokeObjectURL(exportUrl);
+            $('progressBar').style.width = '0%';
+            $('mainContainer').classList.remove('nuclear-active');
+            $('processBtn').disabled = false;
+        }
+
+        $('dropZone').onclick = () => $('videoInput').click();
+
+        $('videoInput').onchange = (e) => {
+            if (e.target.files.length === 0) return;
+            reset();
+            videoFile = e.target.files[0];
+            $('fileName').innerText = "TARGET: " + videoFile.name;
+            $('fileName').classList.remove('hidden');
+            $('uploadPrompt').classList.add('hidden');
+            $('controls').classList.remove('hidden');
+            $('resultArea').classList.add('hidden');
+            
+            currentUrl = URL.createObjectURL(videoFile);
+            $('sourceVideo').src = currentUrl;
+            $('videoInput').value = '';
+        };
+
+        $('processBtn').onclick = async () => {
+            const video = $('sourceVideo');
+            const canvas = $('procCanvas');
+            const ctx = canvas.getContext('2d', { alpha: false });
+            const power = parseInt($('fryPower').value);
+            
+            $('statusBox').classList.remove('hidden');
+            $('resultArea').classList.add('hidden');
+            $('mainContainer').classList.add('nuclear-active');
+            $('processBtn').disabled = true;
+
+            try {
+                // ضبط الحجم للبكسلة
+                const scale = (101 - power) / 500; 
+                const w = Math.max(Math.floor(video.videoWidth * scale), 16);
+                const h = Math.max(Math.floor(video.videoHeight * scale), 16);
+                canvas.width = w;
+                canvas.height = h;
+
+                // --- معالجة الصوت باحترافية لضمان الدمج ---
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                const audioCtx = new AudioContext();
+                
+                // حل مشكلة كتم الصوت التلقائي في المتصفحات
+                if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+                const source = audioCtx.createMediaElementSource(video);
+                
+                // تشويه الصوت
+                const distortion = audioCtx.createWaveShaper();
+                function makeDistortionCurve(amount) {
+                    let k = amount, n_samples = 44100, curve = new Float32Array(n_samples), deg = Math.PI / 180, i = 0, x;
+                    for ( ; i < n_samples; ++i ) {
+                        x = i * 2 / n_samples - 1;
+                        curve[i] = ( 3 + k ) * x * 20 * deg / ( Math.PI + k * Math.abs(x) );
+                    }
+                    return curve;
+                }
+                distortion.curve = makeDistortionCurve(power * 10);
+                
+                // مضخم الصوت (Earrape)
+                const gainNode = audioCtx.createGain();
+                gainNode.gain.value = power * 1.5; 
+
+                const dest = audioCtx.createMediaStreamDestination();
+                source.connect(distortion);
+                distortion.connect(gainNode);
+                gainNode.connect(dest);
+
+                ctx.filter = 'none';
+
+                // سحب مسارات الفيديو والصوت ودمجها يدوياً في ستريم واحد
+                const videoStream = canvas.captureStream(30); 
+                const combinedStream = new MediaStream();
+                
+                videoStream.getVideoTracks().forEach(track => combinedStream.addTrack(track));
+                dest.stream.getAudioTracks().forEach(track => combinedStream.addTrack(track));
+
+                // تحديد الصيغة الأفضل (MP4 إذا كان مدعوماً، أو WebM متوافق)
+                let mimeType = 'video/mp4;codecs=avc1';
+                if (!MediaRecorder.isTypeSupported(mimeType)) {
+                    mimeType = 'video/webm;codecs=vp8,opus';
+                }
+
+                const recorder = new MediaRecorder(combinedStream, {
+                    mimeType: mimeType,
+                    videoBitsPerSecond: Math.max(1000, 20000 - (power * 150))
+                });
+
+                let chunks = [];
+                recorder.ondataavailable = e => { if(e.data.size > 0) chunks.push(e.data); };
+                
+                recorder.onstop = () => {
+                    const blob = new Blob(chunks, { type: 'video/mp4' });
+                    exportUrl = URL.createObjectURL(blob);
+                    $('outputVideo').src = exportUrl;
+                    
+                    $('downloadBtn').onclick = () => {
+                        const a = document.createElement('a');
+                        a.href = exportUrl;
+                        a.download = `NUKE_MEME_${Date.now()}.mp4`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                    };
+
+                    $('statusBox').classList.add('hidden');
+                    $('mainContainer').classList.remove('nuclear-active');
+                    $('resultArea').classList.remove('hidden');
+                    $('processBtn').disabled = false;
+                    audioCtx.close();
+                };
+
+                // بدء العملية
+                video.currentTime = 0;
+                video.muted = false; // يجب أن يكون غير صامت ليلتقطه الـ AudioContext
+                video.volume = 0.01; // صوت خافت جداً لتجنب الإزعاج أثناء المعالجة ولكن ليس صمتاً تاماً
+                
+                await video.play();
+                recorder.start();
+
+                const drawFrame = () => {
+                    if (video.paused || video.ended) {
+                        if(recorder.state === "recording") recorder.stop();
+                        return;
+                    }
+                    ctx.drawImage(video, 0, 0, w, h);
+                    $('progressBar').style.width = `${(video.currentTime / video.duration) * 100}%`;
+                    requestAnimationFrame(drawFrame);
+                };
+                drawFrame();
+
+            } catch (err) {
+                console.error(err);
+                reset();
+                alert("حدث خطأ في النظام. يرجى استخدام فيديو MP4 أصلي.");
+            }
+        };
+    </script>
+</body>
+</html>
